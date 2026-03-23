@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CP Trainer — Nikita Bogdanov Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:ital,wght@0,400;0,600;1,300&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #3498db;
+            --success: #27ae60;
+            --pending: #e74c3c;
+            --bg: #f0f2f5;
+            --card-bg: #ffffff;
+            --text: #2c3e50;
+            --border: #e0e0e0;
+            --accent-red: #ff0000;
+            /* CF Colors */
+            --r-gray: #888; --r-green: #008000; --r-cyan: #03a89e;
+            --r-blue: #0000ff; --r-violet: #a0a; --r-orange: #FF8C00; --r-red: #ff0000;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            height: 100%;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+        }
+
+        /* --- ЭКРАН 1: ПРИВЕТСТВИЕ --- */
+        #welcome-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: #fff;
+            text-align: center;
+        }
+
+        .logo-text {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 4.5rem;
+            font-weight: 700;
+            margin: 0;
+            letter-spacing: -2px;
+        }
+
+        .logo-text span { color: var(--accent-red); }
+
+        .author-tag {
+            font-style: italic;
+            font-weight: 300;
+            font-size: 1.1rem;
+            color: #555;
+            margin-top: 10px;
+            opacity: 0;
+            animation: fadeIn 1.5s forwards 1s;
+        }
+
+        .start-btn {
+            margin-top: 40px;
+            padding: 15px 40px;
+            background: #000;
+            color: #fff;
+            border: none;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+            opacity: 0;
+            animation: fadeIn 1s forwards 1.8s;
+        }
+
+        .start-btn:hover { transform: scale(1.05); background: #333; }
+
+        /* --- ЭКРАН 2: ТРЕНИРОВКА (ВОЗВРАТ ДИЗАЙНА) --- */
+        #main-content {
+            display: none;
+            padding: 40px;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .config-bar {
+            background: var(--card-bg);
+            padding: 20px 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            display: flex; gap: 15px; margin-bottom: 30px;
+            align-items: center; border: 1px solid var(--border);
+        }
+
+        input {
+            padding: 10px 15px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .main-layout {
+            display: flex;
+            gap: 30px;
+            max-width: 1100px;
+            width: 100%;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+
+        .problems-container { flex: 2; }
+
+        .timer-container { 
+            flex: 0.8; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center;
+            background: #2d3436;
+            color: white;
+            height: fit-content;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        th { text-align: left; padding: 12px; border-bottom: 2px solid var(--bg); color: #7f8c8d; }
+        td { padding: 14px 12px; border-bottom: 1px solid var(--bg); }
+
+        .row-solved { background-color: #f1f9f4; }
+        .rating-tag { font-weight: bold; }
+
+        #timer {
+            font-size: 2.2rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            color: #fab1a0;
+        }
+
+        .loading-msg {
+            color: var(--primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: bold;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        .status-pending { background: #fff5f5; color: var(--pending); }
+        .status-solved { background: #e6fffa; color: var(--success); }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div id="welcome-screen">
+        <h1 class="logo-text" id="type-logo"></h1>
+        <div class="author-tag">Экспериментальная версия от Никиты Богданова</div>
+        <button class="start-btn" onclick="showApp()">Get Started</button>
+    </div>
+
+    <div id="main-content">
+        <div class="config-bar">
+            <input type="text" id="handle" placeholder="CF Handle" style="width: 140px;">
+            <input type="text" id="tags" placeholder="Tags (dp, math)" style="width: 160px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span>Rating:</span>
+                <input type="number" id="minR" value="1200" style="width: 75px;">
+                <span>—</span>
+                <input type="number" id="maxR" value="1500" style="width: 75px;">
+            </div>
+            <button class="start-btn" style="margin:0; padding: 10px 25px;" onclick="generateSet()">Start Contest</button>
+        </div>
+
+        <div id="loader" class="loading-msg">Связываюсь с codeforces по проводу...</div>
+
+        <div class="main-layout">
+            <div class="card problems-container">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2 style="margin:0; font-size: 1.2rem;">Problems :</h2>
+                    <button onclick="updateStatuses()" style="background:#3498db; color:white; border:none; padding:6px 15px; border-radius:20px; cursor:pointer; font-weight:600;">Refresh</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr><th>#</th><th>Name</th><th>Rating</th><th>Status</th></tr>
+                    </thead>
+                    <tbody id="p-list"></tbody>
+                </table>
+            </div>
+
+            <div class="card timer-container">
+                <span style="font-size: 0.8rem; opacity: 0.7; letter-spacing: 1px; margin-bottom: 10px;">TIME REMAINING</span>
+                <div id="timer">02:00:00</div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // Печать логотипа
+    const welcomeMsg = "Welcome to CP Trainer...";
+    let charIdx = 0;
+    function typeEffect() {
+        const target = document.getElementById("type-logo");
+        if (charIdx < welcomeMsg.length) {
+            if (welcomeMsg.substring(charIdx, charIdx + 2) === "CP") {
+                target.innerHTML += '<span>CP</span>';
+                charIdx += 2;
+            } else {
+                target.innerHTML += welcomeMsg.charAt(charIdx);
+                charIdx++;
+            }
+            setTimeout(typeEffect, 100);
+        }
+    }
+    window.onload = typeEffect;
+
+    function showApp() {
+        document.getElementById('welcome-screen').style.display = 'none';
+        document.getElementById('main-content').style.display = 'flex';
+    }
+
+    let currentSet = [];
+    let countdown;
+
+    async function generateSet() {
+        const handle = document.getElementById('handle').value.trim();
+        const min = parseInt(document.getElementById('minR').value);
+        const max = parseInt(document.getElementById('maxR').value);
+        if(!handle) return alert("Введите хэндл!");
+
+        document.getElementById('loader').style.display = 'block';
+
+        try {
+            const res = await fetch('https://codeforces.com/api/problemset.problems');
+            const data = await res.json();
+            
+            let pool = data.result.problems.filter(p => p.rating >= min && p.rating <= max);
+            pool.sort(() => Math.random() - 0.5);
+            currentSet = pool.slice(0, 5).sort((a,b) => a.rating - b.rating);
+
+            startTimer();
+            await updateStatuses();
+        } catch(e) { alert("Ошибка API"); }
+        finally { document.getElementById('loader').style.display = 'none'; }
+    }
+
+    async function updateStatuses() {
+        const handle = document.getElementById('handle').value.trim();
+        if(!handle || currentSet.length === 0) return;
+
+        const res = await fetch(`https://codeforces.com/api/user.status?handle=${handle}`);
+        const data = await res.json();
+        const solved = new Set();
+        data.result.forEach(s => { if(s.verdict === "OK") solved.add(s.problem.contestId + s.problem.index); });
+
+        const tbody = document.getElementById('p-list');
+        tbody.innerHTML = '';
+        currentSet.forEach((p, i) => {
+            const isOk = solved.has(p.contestId + p.index);
+            const row = document.createElement('tr');
+            if(isOk) row.className = 'row-solved';
+
+            row.innerHTML = `
+                <td>${i+1}</td>
+                <td><a href="https://codeforces.com/contest/${p.contestId}/problem/${p.index}" target="_blank" style="color:#673ab7; font-weight:600; text-decoration:none;">Problem ${String.fromCharCode(65+i)}</a></td>
+                <td><span class="rating-tag" style="color:${getCFColor(p.rating)}">* ${p.rating}</span></td>
+                <td><span class="status-badge ${isOk ? 'status-solved' : 'status-pending'}">${isOk ? 'Solved' : 'Pending'}</span></td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    function getCFColor(r) {
+        if(r < 1200) return '#888'; if(r < 1400) return '#008000';
+        if(r < 1600) return '#03a89e'; if(r < 1900) return '#0000ff';
+        if(r < 2100) return '#a0a'; if(r < 2400) return '#FF8C00';
+        return '#ff0000';
+    }
+
+    function startTimer() {
+        let sec = 7200;
+        const timerDisplay = document.getElementById('timer');
+        timerDisplay.style.color = '#fab1a0'; 
+        
+        if(countdown) clearInterval(countdown);
+        countdown = setInterval(() => {
+            sec--;
+            let h = String(Math.floor(sec/3600)).padStart(2,'0');
+            let m = String(Math.floor((sec%3600)/60)).padStart(2,'0');
+            let s = String(sec%60).padStart(2,'0');
+            timerDisplay.textContent = `${h}:${m}:${s}`;
+            
+            if(sec <= 0) {
+                clearInterval(countdown);
+                timerDisplay.style.color = '#ff0000';
+                timerDisplay.textContent = "Time's up!";
+                alert("Время вышло! Тренировка окончена.");
+            }
+        }, 1000);
+    }
+</script>
+</body>
+</html>
